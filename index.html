@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#8ecdf2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>無人島ぐらし（仮）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }
+</script>
+</head>
+<body>
+<canvas id="view" aria-label="ゲーム画面"></canvas>
+
+<p id="help" class="off"></p>
+<div id="stick"><i></i></div>
+<button type="button" id="menuBtn" aria-label="メニュー"><i></i></button>
+
+<section id="title" aria-label="タイトル">
+  <h1><span>無</span><span>人</span><span>島</span><span class="k">ぐ</span><span class="k">ら</span><span class="k">し</span></h1>
+  <p>ver0.2</p>
+  <div id="go"></div>
+</section>
+
+<div id="talk" role="dialog" aria-live="polite">
+  <svg viewBox="0 0 1000 280" preserveAspectRatio="none" aria-hidden="true"><path d="M62 34C190 6 330 3 500 3s320 4 438 31c50 11 60 62 49 98-8 27-34 38-29 64 6 32-8 55-58 63-110 17-250 20-400 20s-290-3-400-20c-52-8-62-32-57-63 4-26-23-38-31-64C2 95 12 45 62 34Z"/></svg>
+  <b id="who"></b>
+  <p id="txt"></p>
+  <i id="nx"></i>
+</div>
+<div id="ask"></div>
+<div id="panel"></div>
+<div id="confirm"></div>
+<p id="cap"></p>
+<button type="button" id="skip">とばす</button>
+<p id="toast" role="status"></p>
+
+<footer id="credit">made by <a href="https://github.com/h1ro223" target="_blank" rel="noopener">hiro/ヒロ</a></footer>
+
+<div id="fade"><p></p></div>
+<div id="loading"><div class="sun"></div><p id="loadmsg">島をつくっています</p></div>
+
+<script src="./script.js"></script>
+</body>
+</html>
