@@ -94,7 +94,8 @@ function patch(mat, o = {}) {
         tSh=.35+.65*tSh;
       #endif
       #include <lights_fragment_begin>`);
-    if (tail) f = f.replace('#include <opaque_fragment>', tail + '\n#include <opaque_fragment>');
+    tail += 'outgoingLight=clamp(outgoingLight,vec3(0.0),vec3(24.0));';   // 物のふちで色がマイナスや計算できない値になるのを防ぐ
+    f = f.replace('#include <opaque_fragment>', tail + '\n#include <opaque_fragment>');
     s.fragmentShader = f;
   };
   const key = JSON.stringify(o, (k, v) => k === 'uni' ? Object.keys(v) : v);
@@ -497,7 +498,7 @@ const reflRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, ge
 const WU = { uRip: { value: texRip }, uStk: { value: texStroke }, uRef: { value: reflRT.texture }, uRes: { value: new THREE.Vector2(1, 1) }, uSkyA: { value: C(0x5fb2f0) }, uSkyB: { value: C(0xbfe6fa) }, fogColor: { value: C(0xffffff) }, uFog: { value: new THREE.Vector2(20, 60) }, uFar: { value: 0 } };
 const wv = BEND + 'varying vec3 vWp,vV;void main(){vec4 w=modelMatrix*vec4(position,1.0);vWp=w.xyz;vec4 m=viewMatrix*vec4(bendW(w.xyz),1.0);vV=m.xyz;gl_Position=projectionMatrix*m;}';
 const mkWater = hi => new THREE.ShaderMaterial({ uniforms: Object.assign({}, U, WU), vertexShader: wv, transparent: true, depthWrite: false, fragmentShader: `varying vec3 vWp,vV;uniform vec3 uPlayer;uniform sampler2D uRip,uStk,uRef,uSplat,uSplat2;uniform vec2 uRes,uFog;uniform vec3 uSkyA,uSkyB,uSun,uSunC,fogColor;uniform float uTime,uFar;
-  vec4 refl(vec2 uv,float lod){return ${hi ? 'vec4(0.0)' : 'texture2D(uRef,clamp(uv,vec2(.002),vec2(.998)),lod)'};}
+  vec4 refl(vec2 uv,float lod){${hi ? 'return vec4(0.0);' : 'vec4 q=texture2D(uRef,clamp(uv,vec2(.002),vec2(.998)),lod);return q.r>=0.0&&q.g>=0.0&&q.b>=0.0&&q.a>=0.0&&q.r<30.0&&q.g<30.0&&q.b<30.0?q:vec4(0.0);'}}
   void main(){` + GCOL + `float dp=-bd;vec2 p=vWp.xz;vec2 uv=gl_FragCoord.xy/uRes;float vd=length(vV);
   vec2 n1=texture2D(uRip,p*.085+vec2(uTime*.010,uTime*.017)).xy-.502,n2=texture2D(uRip,p*.21-vec2(uTime*.021,-uTime*.012)).xy-.502;
   vec2 n=n1+n2*.4;vec4 r=refl(uv+n*vec2(.075,.05),2.4)*.55+refl(uv+n*vec2(.09,.08)+vec2(0,.006),3.4)*.45;float sm=smoothstep(.15,.85,sq.g);float ds=4.0-sq.b*12.0;
@@ -515,7 +516,7 @@ const mkWater = hi => new THREE.ShaderMaterial({ uniforms: Object.assign({}, U, 
   float sa=mix(.30,1.0,smoothstep(-.2,3.4,ds));sa=max(sa,clamp(fo,0.0,1.0)*.95);c=mix(c,sc,sm);al=mix(al,sa,sm);
   vec3 s2=texture2D(uStk,p*.13+vec2(.37-uTime*.003,.21)+n2*.03).rgb;float p2=fract(uTime*.16+s2.b*3.1);c+=vec3(1.0)*s2.g*smoothstep(0.0,.08,p2)*smoothstep(.55,.3,p2)*.95*smoothstep(.25,.8,max(dp,sm*ds*.4))*(1.0-smoothstep(30.0,58.0,vd));
   c*=mix(mix(.80,1.0,smoothstep(-.05,.22,dp)),1.0,sm);{float wl=dp+n2.x*.10-.17;c=mix(c,vec3(.78,.88,.86),(1.0-sm)*smoothstep(.035,.010,abs(wl))*.30*smoothstep(.42,.62,texture2D(uRip,p*.06+uTime*.004).b));}
-  c=mix(c,mix(fogColor,sky,sm*.8),smoothstep(uFog.x,uFog.y,vd)*.8);gl_FragColor=vec4(c,al);}` });
+  c=mix(c,mix(fogColor,sky,sm*.8),smoothstep(uFog.x,uFog.y,vd)*.8);gl_FragColor=vec4(clamp(c,vec3(0.0),vec3(24.0)),clamp(al,0.0,1.0));}` });
 const matWater = mkWater(false), matWaterHi = mkWater(true);
 const matFall = new THREE.ShaderMaterial({ uniforms: Object.assign({}, U, WU), side: THREE.DoubleSide, vertexShader: BEND + 'varying vec2 q;varying vec3 vV;void main(){vec4 w=modelMatrix*vec4(position,1.0);q=uv;if(uMir>.5&&w.y>uWy+.01)w.y=-99.0;vec4 m=viewMatrix*vec4(bendW(w.xyz),1.0);vV=m.xyz;gl_Position=projectionMatrix*m;}', fragmentShader: `varying vec2 q;varying vec3 vV;uniform sampler2D uRip;uniform float uTime;uniform vec3 uSkyB;
   void main(){float a=texture2D(uRip,vec2(q.x*.42,q.y*.05-uTime*.33)).b,b=texture2D(uRip,vec2(q.x*.9+.3,q.y*.09-uTime*.5)).b;float s=smoothstep(.46,.70,a*.6+b*.4);vec3 c=mix(vec3(.10,.34,.44),vec3(.42,.72,.80),smoothstep(.0,1.6,q.y)*.5+s*.35);c=mix(c,vec3(.93,.99,1.0),s*.75+smoothstep(1.75,2.15,q.y+a*.5)*.8+smoothstep(.22,.05,q.y)*.25);gl_FragColor=vec4(c,1.0);}` });
@@ -882,7 +883,9 @@ const fs = f => new THREE.ShaderMaterial({ uniforms: PU, depthTest: false, depth
   float lz(vec2 p){float d=texture2D(tD,p).r;return zf/(zf-d*(zf-1.0));}
   vec3 ok(vec3 c){return c.r>=0.0&&c.g>=0.0&&c.b>=0.0&&c.r<1e4?min(c,vec3(12.0)):vec3(-1.0);}
   float coc(float z,float y){float n=nr*pow(smoothstep(.44,-.06,y),1.6)*.55;return n>.0?-n:fr*clamp((z-foc-2.0)/17.0,0.0,1.0);}\n` + f });
-const mPre = fs('void main(){vec3 c=vec3(0);float w=0.0,m=0.0;for(int i=0;i<4;i++){vec2 o=vec2(float(i-(i/2)*2)-.5,float(i/2)-.5)*px;vec3 q=ok(texture2D(tC,u+o).rgb);if(q.r>=0.0){c+=min(q,vec3(6.0));w+=1.0;}m+=coc(lz(u+o),u.y);}gl_FragColor=vec4(c/max(w,1.0),m*.25);}');
+const mPre = fs(`void main(){vec3 c=vec3(0);float w=0.0,m=0.0;for(int i=0;i<4;i++){vec2 o=vec2(float(i-(i/2)*2)-.5,float(i/2)-.5)*px;vec3 q=ok(texture2D(tC,u+o).rgb);if(q.r>=0.0){c+=min(q,vec3(6.0));w+=1.0;}m+=coc(lz(u+o),u.y);}
+  if(w<.5)for(int i=0;i<8;i++){float a=float(i)*.7854;vec3 q=ok(texture2D(tC,u+vec2(cos(a),sin(a))*px*6.0).rgb);if(q.r>=0.0){c+=min(q,vec3(6.0));w+=1.0;}}   // まわりの色でうめる（黒い穴にしない）
+  gl_FragColor=vec4(c/max(w,1.0),m*.25);}`);
 const mBlur = fs(`void main(){vec4 c0=texture2D(tC,u);vec3 s=c0.rgb;float w=1.0,a0=abs(c0.a),mx=a0;
   for(int i=1;i<${touchDev ? 20 : 30};i++){float r=sqrt(float(i)/${touchDev ? 19 : 29}.0),a=float(i)*2.39996;vec2 o=vec2(cos(a),sin(a))*r;vec4 q=texture2D(tC,u+o*bl*px);float k=q.a<0.0?-q.a:min(q.a,max(a0,q.a*.0+a0));float g=smoothstep(r-.07,r+.02,q.a<0.0?-q.a:k)*step(.02,k);s+=q.rgb*g;w+=g;if(q.a<0.0)mx=max(mx,-q.a*g);}
   gl_FragColor=vec4(s/w,mx);}`);
@@ -975,12 +978,19 @@ function stepCull(cx, cz) {
 }
 function stepFade(dt) {
   for (const q of fadeables) {
-    const dx = Math.abs(q.x - P.x), dz = q.z - P.z, near = mode === 'play' && dz > .35 && dz < 5.0 && dx < 1.45 && q.y > P.y - .5, to = near ? .3 : 1; q.f = Math.abs(q.f - to) < .01 ? to : lerp(q.f, to, 1 - Math.exp(-dt * 9));
+    const dx = Math.abs(q.x - P.x), dz = q.z - P.z, near = mode === 'play' && dz > .35 && dz < 5.0 && dx < 1.45 && q.y > P.y - .5, to = near ? .3 : 1; q.f = Math.abs(q.f - to) < .01 ? to : lerp(q.f, to, 1 - Math.exp(-dt * 9)); paintFade(q);
+  }
+}
+function paintFade(q) {
     for (const m of q.parts) {
       if (q.f < 1) { if (!m.userData.fm) { const o = m.material, f = o.clone(); f.onBeforeCompile = o.onBeforeCompile; f.customProgramCacheKey = o.customProgramCacheKey; f.transparent = true; const p = new THREE.Mesh(m.geometry, o === matBarkA ? preM[1] : preM[0]); p.frustumCulled = false; p.renderOrder = 5; p.layers.set(LOCAL); m.add(p); m.userData = { o, fm: f, p }; } const u = m.userData; u.fm.opacity = q.f; m.material = u.fm; m.renderOrder = 6; u.p.visible = true; }
       else if (m.userData.p && m.userData.p.visible) { m.material = m.userData.o; m.renderOrder = 0; m.userData.p.visible = false; }
     }
-  }
+}
+/* 初めて出る時に引っかからないよう、島の全部と透かし用の質感を、まっ白な画面の裏で一度描いておく */
+function warmUp() {
+  const t = fadeables.find(q => q.parts.length > 2) || fadeables[0], w0 = wide; stepCamera(.016); wide = 1; stepCull(camT.x, camT.z); puffs.forEach(p => { p.m.visible = true; }); if (t) { t.f = .5; paintFade(t); }
+  draw(); wide = w0; puffs.forEach(p => { p.m.visible = p.t < .5; }); if (t) { t.f = 1; paintFade(t); } stepCull(camT.x, camT.z); draw();
 }
 function stepPuffs(dt) { puffs.forEach(p => { if (p.t < .5) { p.t += dt; const a = p.t / .5; p.m.scale.setScalar(.05 + a * .1); p.m.position.y += dt * .35; p.m.material.opacity = (1 - a) * .45; if (a >= 1) p.m.visible = false; } }); }
 
@@ -988,11 +998,12 @@ function stepPuffs(dt) { puffs.forEach(p => { if (p.t < .5) { p.t += dt; const a
    18. 画面サイズと描画
    ============================================================ */
 let quality = Math.min(devicePixelRatio || 1, touchDev ? 1.75 : 2), RW = 1, RH = 1;
-function resize() {
-  const w = innerWidth, h = innerHeight; renderer.setPixelRatio(quality); renderer.setSize(w, h, false); RW = canvas.width; RH = canvas.height; camera.aspect = w / h; camera.fov = lerp(30, 38, clamp((1.15 - w / h) / .65, 0, 1)); camera.updateProjectionMatrix(); sky.material.uniforms.asp.value = w / h; recCam.aspect = w / h; recCam.updateProjectionMatrix();
+let sizeKey = '', sizeDirty = false;
+function resize() { // 画面の絵が消えるので、必ず描く直前に呼ぶ
+  const w = innerWidth, h = innerHeight, sk = [w, h, quality].join(); sizeDirty = false; if (sk === sizeKey) return; sizeKey = sk; renderer.setPixelRatio(quality); renderer.setSize(w, h, false); RW = canvas.width; RH = canvas.height; camera.aspect = w / h; camera.fov = lerp(30, 38, clamp((1.15 - w / h) / .65, 0, 1)); camera.updateProjectionMatrix(); sky.material.uniforms.asp.value = w / h; recCam.aspect = w / h; recCam.updateProjectionMatrix();
   const s = (r, k) => r.setSize(Math.max(2, Math.round(RW / k)), Math.max(2, Math.round(RH / k))); s(mainRT, 1); halfRT.forEach(r => s(r, 2)); quarRT.forEach(r => s(r, 4)); s(reflRT, 2); WU.uRes.value.set(RW, RH);
 }
-addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250));
+addEventListener('resize', () => { sizeDirty = true; }); addEventListener('orientationchange', () => setTimeout(() => { sizeDirty = true; }, 250));
 const clearC = C(0);
 function finish() {
   const w2 = halfRT[0].width, h2 = halfRT[0].height, w4 = quarRT[0].width, h4 = quarRT[0].height;
@@ -1163,7 +1174,7 @@ function stepFly(dt) {
   const cp = a < .03 ? '' : a < .32 ? 'こもれび航空をご利用いただき、ありがとうございます' : a < .36 ? '' : a < .66 ? 'まもなく、左前方に島が見えてまいります' : a < .72 ? '' : a < .95 ? '着水します。ベルトをおしめください' : ''; const e = $('#cap'); if (cp) e.textContent = cp; e.classList.toggle('on', !!cp); if (a >= 1 && fly.done) { const q = fly.done; fly.done = null; q(); }
 }
 function enterPlay(fresh) {
-  const { x: ax, z: az } = ISLE.air; P.lv = 0; let ok = false; if (!fresh && isFinite(save.pos.x) && isFinite(save.pos.z)) { const q = freeAt(save.pos.x, save.pos.z); if (q >= 0) { P.x = save.pos.x; P.z = save.pos.z; P.lv = q; P.dir = save.pos.dir; ok = true; } } if (!ok) { P.x = ax + 1.0; P.z = az + 7.4; P.dir = Math.PI; } P.vx = P.vz = 0; P.snap = true; flyOK = save.opt.hop; world.add(player); player.visible = true; mode = 'play'; camInit = false; flyView(false); show('#title', false); document.body.classList.remove('titled'); show('#menuBtn', true); if (!fresh) help.classList.remove('off'); playSong('isle'); writeSave();
+  const { x: ax, z: az } = ISLE.air; P.lv = 0; let ok = false; if (!fresh && isFinite(save.pos.x) && isFinite(save.pos.z)) { const q = freeAt(save.pos.x, save.pos.z); if (q >= 0) { P.x = save.pos.x; P.z = save.pos.z; P.lv = q; P.dir = save.pos.dir; ok = true; } } if (!ok) { P.x = ax + 1.0; P.z = az + 7.4; P.dir = Math.PI; } P.vx = P.vz = 0; P.snap = true; flyOK = save.opt.hop; world.add(player); player.visible = true; mode = 'play'; camInit = false; flyView(false); show('#title', false); document.body.classList.remove('titled'); show('#menuBtn', true); warmUp(); if (!fresh) help.classList.remove('off'); playSong('isle'); writeSave();
 }
 
 /* ============================================================
@@ -1202,9 +1213,10 @@ function step(dt) {
 }
 let last = 0, slow = 0, auto = true, warm = 0;
 function loop(now) {
-  if (!auto) return; requestAnimationFrame(loop); const raw = (now - last) / 1000, dt = clamp(raw, .001, .05); last = now; if (document.hidden || $('#fade').classList.contains('full')) return; step(dt); draw();
-  // 重い端末では解像度を少しずつ下げる
-  if (raw < .25 && mode !== 'busy') { slow = lerp(slow, raw, .03); warm += dt; if (warm > 4 && slow > .027 && quality > .8) { quality = Math.max(.8, quality - .25); slow = .018; warm = 1; resize(); } }
+  if (!auto) return; requestAnimationFrame(loop); const raw = (now - last) / 1000, dt = clamp(raw, .001, .05); last = now; if (document.hidden || $('#fade').classList.contains('full')) return;
+  // 重い端末では解像度を少しずつ下げる（描いた後に変えると一瞬画面が消えるので、必ず描く前に）
+  if (raw < .25 && mode !== 'busy') { slow = lerp(slow, raw, .03); warm += dt; if (warm > 4 && slow > .027 && quality > .8) { quality = Math.max(.8, quality - .25); slow = .018; warm = 1; sizeDirty = true; } }
+  if (sizeDirty) resize(); step(dt); draw();
 }
 const fontReady = Promise.race([wait(3500), (async () => { try { await document.fonts.load('800 60px "M PLUS Rounded 1c"', 'こもれび開発はじめての島ぐらしおひっこしパックきみだけへひとっとび！こうきのりば島案内所'); } catch (_) {} })()]);
 save = loadSave(); resize(); dressPlayer(save ? save.player.look : LOOK0); player.visible = false;
