@@ -23,15 +23,19 @@
 
 <div id="hud">
   <div id="info"><p id="clock"></p><div id="todo"></div></div>
-  <button type="button" id="mapBtn" aria-label="島の地図"><i></i></button>
+  <button type="button" id="mapBtn" aria-label="島の地図" hidden><i></i></button>
   <button type="button" id="bagBtn" aria-label="もちもの"><i></i></button>
+  <button type="button" id="phoneBtn" aria-label="スマホ" hidden><i></i></button>
 </div>
+<div id="bubs" aria-hidden="true"></div>
 <button type="button" id="act"><span></span><kbd>E</kbd></button>
 <button type="button" id="act2">やめる</button>
+<div id="padtop" aria-hidden="true"></div>
+<div id="padact" aria-hidden="true"></div>
 
 <section id="title" aria-label="タイトル">
   <h1><span>無</span><span>人</span><span>島</span><span class="k">ぐ</span><span class="k">ら</span><span class="k">し</span></h1>
-  <p>ver0.3</p>
+  <p>ver0.3.5</p>
   <div id="go"></div>
 </section>
 
@@ -43,6 +47,7 @@
 </div>
 <div id="ask"></div>
 <div id="panel"></div>
+<div id="menu"></div>
 <div id="confirm"></div>
 <p id="cap"></p>
 <button type="button" id="skip">とばす</button>
