@@ -217,7 +217,7 @@ button.it:disabled{cursor:default}
 .opts .sel{outline-color:var(--deep)!important}
 .opts .dot.sel{outline-offset:4px}
 #ask .sel{background:var(--sun);color:#573c08;outline-offset:-2px}
-body.pad #act,body.pad #act2,body.pad #menuBtn,body.pad #mapBtn,body.pad #bagBtn,body.pad #phoneBtn,body.pad #skip,body.pad #stick{display:none!important}
+body.pad #act,body.pad #act2,body.pad #menuBtn,body.pad #mapBtn,body.pad #bagBtn,body.pad #phoneBtn,body.pad #toolBtn,body.pad #skip,body.pad #stick{display:none!important}
 #padact,#padtop{position:absolute;display:none;pointer-events:none;gap:8px;font-weight:800;color:var(--deep)}
 body.pad #padact,body.pad #padtop{display:flex}
 #padact{right:calc(22px + var(--sr));bottom:calc(44px + var(--sb));flex-direction:column;align-items:flex-end}
@@ -345,6 +345,41 @@ body.pad #panel.look .foot{border-radius:0}
 .from{display:flex;align-items:center;justify-content:flex-end;gap:7px;font-size:13px;color:var(--ink)}
 .from canvas{width:30px;height:30px}
 
+/* 道具・マイル・DIY（ver0.4） */
+#toolBtn{position:absolute;display:none;right:calc(172px + var(--sr));bottom:calc(46px + var(--sb));width:62px;height:62px;border-radius:50%;background:var(--paper);box-shadow:0 2px 10px rgba(40,50,30,.25);place-items:center;touch-action:manipulation}
+#hud.on~#toolBtn:not([hidden]){display:grid}
+#toolBtn.on{box-shadow:0 0 0 4px var(--sun),0 2px 10px rgba(40,50,30,.25)}
+#toolBtn .ic{width:36px;height:33px}
+@media (pointer:coarse){#toolBtn{right:calc(150px + var(--sr));bottom:calc(51px + var(--sb))}}
+.ic.sv svg{display:block;width:100%;height:100%}
+#phoneBtn.new:after,.ap.new:after{content:"";position:absolute;right:0;top:0;width:15px;height:15px;border-radius:50%;background:#e8483c;box-shadow:0 0 0 3px var(--paper)}
+.ap{position:relative}
+.ap.mi{background:#ffe9b8}.ap.di{background:#d9efe6}
+.coin{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--sun);box-shadow:inset 0 0 0 4px #fff3cf,0 0 0 3px #cf8d1d;color:#7a5208;font-weight:800;font-size:22px;font-style:normal}
+#panel.phone .apps{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px}
+.it.hd{background:#ffe3a6;box-shadow:inset 0 0 0 4px var(--or)}
+#panel.miles>*,#panel.diy>*{width:min(500px,100%)}
+.bal{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 12px;font-weight:800;color:var(--deep)}
+.bal .coin{width:36px;height:36px;font-size:17px}
+.bal b{font-size:33px;line-height:1.1;font-variant-numeric:tabular-nums}.bal small{font-size:13px;color:var(--ink)}
+#panel.miles .tabs{padding:0;justify-content:center}
+.rows{display:grid;gap:8px}
+#panel.miles>*,#panel.diy>*{scroll-padding-bottom:76px}
+#panel.miles .scroll>.main,#panel.diy .scroll>.main{position:sticky;bottom:0;z-index:2;box-shadow:0 4px 0 #cf8d1d,0 0 0 9px var(--paper),0 22px 0 9px var(--paper)}
+.mr{display:flex;align-items:center;gap:11px;background:#f3e9cd;border-radius:18px;padding:9px 12px 9px 15px;min-height:62px;color:var(--deep);font-weight:800}
+.mr.go{background:#fff3cf;box-shadow:inset 0 0 0 3px var(--sun)}
+.mr.done{opacity:.62}
+.mt{flex:1;min-width:0;display:grid;gap:3px}
+.mt b{font-size:15.5px;line-height:1.35}.mt small{font-size:12.5px;color:var(--ink);line-height:1.5}
+.bar{display:block;height:7px;border-radius:4px;background:#e2d3aa;overflow:hidden}.bar i{display:block;height:100%;border-radius:4px;background:var(--leaf)}
+.mv{font-size:13px;text-align:right;line-height:1.5;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mr.done .mv{font-size:24px;color:var(--leaf);padding-right:8px}
+#panel .cl{flex:none;min-height:46px;padding:5px 15px;border-radius:20px;font-size:16px;line-height:1.2}
+.cl small{display:block;font-size:11.5px}
+.mi{flex:none}.mi .ic{width:42px;height:38px}
+.nd{display:inline-block;margin-right:9px;white-space:nowrap;color:#b96a4a}.nd.ok{color:#37857c}
+#confirm p small{font-size:13px}
+
 #fade.dark{background:#0a0a14}
 #fade.dark p{color:#cfd2ee}
 
@@ -419,9 +454,14 @@ body.pad #panel.look .foot{border-radius:0}
   .slip li{font-size:14px;padding:3px}
   .sum b{font-size:26px}
   #panel.bill{gap:9px}
-  #panel.phone>.ph0{width:min(430px,100%);grid-template-columns:auto auto;gap:8px 26px;padding:14px 22px;border-radius:34px}
+  #panel.phone>.ph0{width:min(570px,100%);grid-template-columns:auto auto;gap:8px 26px;padding:14px 22px;border-radius:34px}
   .pt b{font-size:36px}
-  .ap{width:64px;height:64px}
+  .ap{width:58px;height:58px}.coin{width:38px;height:38px;font-size:18px}
+  #panel.phone .apps{grid-template-columns:repeat(4,auto);gap:10px}
+  .app{font-size:13px;padding:3px}
+  #panel.miles>*,#panel.diy>*{padding:12px 20px;gap:8px}
+  .bal b{font-size:25px}.bal .coin{width:28px;height:28px;font-size:14px;box-shadow:inset 0 0 0 3px #fff3cf,0 0 0 2px #cf8d1d}
+  .mr{min-height:52px;padding:6px 11px 6px 14px}
   #padact span{font-size:15px;padding:5px 14px 5px 6px}
   #menu>*{padding:14px 24px;gap:9px}
   .card.pick{gap:8px;padding:14px 22px}
